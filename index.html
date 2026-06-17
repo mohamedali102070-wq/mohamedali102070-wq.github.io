@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق تدوين المهام الاحترافي الشامل</title>
+    <style>
+        /* المتغيرات الأساسية ودعم نظام الألوان الفاتح والغامق */
+        :root {
+            --bg-body: #f5f5f7;
+            --bg-app: #fff;
+            --text-main: #000;
+            --text-muted: #555;
+            --border-color: #ddd;
+            
+            --card-day-bg: #f2fbf7;
+            --card-day-border: #cbeedd;
+            --card-week-bg: #f3f8fc;
+            --card-week-border: #cee2f5;
+            --card-month-bg: #f5f4fd;
+            --card-month-border: #dcd9f8;
+            
+            --card-done: #e8f8f2;
+            --card-done-border: #5DCAA5;
+            --card-failed: #fff5ed;
+            --card-failed-border: #F5C29D;
+            --card-trash: #f8f9fa;
+            
+            --text-done: #0F6E56;
+            --text-failed: #B25E23;
+            --shadow: rgba(0,0,0,0.02);
+        }
+
+        /* كلاس الـ Dark Mode اليدوي والسيستم */
+        html.dark-theme {
+            --bg-body: #121212;
+            --bg-app: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #aaa;
+            --border-color: #333;
+            
+            --card-day-bg: #10261e;
+            --card-day-border: #1a4234;
+            --card-week-bg: #0f1f30;
+            --card-week-border: #1a3452;
+            --card-month-bg: #171530;
+            --card-month-border: #262252;
+            
+            --card-done: #0c241c;
+            --card-done-border: #278565;
+            --card-failed: #2b190e;
+            --card-failed-border: #a86632;
+            --card-trash: #2a2a2a;
+            
+            --text-done: #5DCAA5;
+            --text-failed: #F5C29D;
+            --shadow: rgba(0,0,0,0.2);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.3s, border-color 0.3s; }
+        body { background-color: var(--bg-body); font-family: sans-serif; display: flex; justify-content: center; color: var(--text-main); padding-bottom: 60px; }
+        
+        .app { padding: 1.5rem 1rem; width: 100%; max-width: 680px; margin: 0 auto; }
+        
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-body);
+            padding-top: 10px;
+            padding-bottom: 10px;
+            z-index: 100;
+            border-bottom: 1px solid transparent;
+        }
+        body.scrolled .sticky-header {
+            border-color: var(--border-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        /* الجزء العلوي لزر الثيم */
+        .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .theme-toggle-btn { background: var(--bg-app); border: 1px solid var(--border-color); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 2px 5px var(--shadow); }
+
+        .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; flex: 1; }
+        .tab { padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border-color); background: var(--bg-app); font-size: 14px; color: var(--text-muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+        .tab.active { background: var(--text-main); color: var(--bg-app); border-color: var(--text-main); }
+        .tab-count { font-size: 11px; background: #eee; color: #666; padding: 2px 6px; border-radius: 10px; font-weight: bold; }
+        html.dark-theme .tab-count { background: #333; color: #aaa; }
+        .tab.active .tab-count { background: var(--bg-app); color: var(--text-main); }
+        .tab.trash-tab { border-color: #d93025; color: #d93025; }
+        .tab.trash-tab.active { background: #d93025; color: #fff; border-color: #d93025; }
+        .tab.trash-tab .tab-count { background: #fce8e6; color: #c5221f; }
+        .tab.trash-tab.active .tab-count { background: #fff; color: #d93025; }
+
+        .status-filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+        .filter-btn { padding: 5px 12px; border-radius: 15px; border: 1px solid var(--border-color); background: var(--bg-app); font-size: 12px; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+        .filter-btn.active { background: var(--border-color); color: var(--text-main); font-weight: bold; }
+        
+        .clear-all-btn { margin-right: auto; padding: 5px 12px; border-radius: 15px; border: 1px solid #f5c29d; background: #fff3eb; font-size: 12px; color: #b25e23; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .clear-all-btn:hover { background: #b25e23; color: #fff; }
+        .empty-trash-btn { margin-right: auto; padding: 5px 12px; border-radius: 15px; border: 1px solid #f5a8a8; background: #fce8e6; font-size: 12px; color: #c5221f; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .empty-trash-btn:hover { background: #c5221f; color: #fff; }
+
+        .add-box { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-app); box-shadow: 0 4px 6px var(--shadow); }
+        .add-row { display: flex; gap: 8px; position: relative; align-items: center; }
+        .input-wrapper { flex: 1; position: relative; display: flex; align-items: center; }
+        .input-wrapper input { width: 100%; padding: 10px 40px 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-app); color: var(--text-main); font-size: 15px; outline: none; }
+        .clear-input-btn { position: absolute; left: 12px; background: none; border: none; color: #999; font-size: 14px; cursor: pointer; display: none; padding: 4px; }
+        
+        .type-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
+        .type-label { font-size: 13px; color: var(--text-muted); white-space: nowrap; font-weight: bold; }
+        .type-btn { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border-color); font-size: 13px; cursor: pointer; transition: all 0.2s; background: var(--bg-app); color: var(--text-muted); }
+        .type-btn.day.sel { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+        .type-btn.week.sel { background: #185FA5; color: #fff; border-color: #185FA5; }
+        .type-btn.month.sel { background: #534AB7; color: #fff; border-color: #534AB7; }
+        .add-btn { padding: 10px 16px; border-radius: 8px; border: none; background: var(--text-main); color: var(--bg-app); font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: bold; }
+        
+        .progress-container { background: var(--border-color); border-radius: 10px; height: 6px; width: 100%; margin-top: 1rem; margin-bottom: 0.5rem; overflow: hidden; display: none; }
+        .progress-bar { background: linear-gradient(90deg, #5DCAA5, #1D9E75); height: 100%; width: 0%; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; margin-top: 1rem; }
+        .section-title { font-size: 18px; font-weight: bold; color: var(--text-main); }
+        
+        .mini-stats { display: flex; gap: 12px; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        .mini-stat span { font-weight: bold; margin-right: 2px; }
+
+        .task-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 2rem; }
+        
+        .task-card { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 12px; box-shadow: 0 2px 4px var(--shadow); animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1) forwards; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid var(--border-color); }
+        
+        .task-card.task-day { background-color: var(--card-day-bg); border-color: var(--card-day-border); }
+        .task-card.task-week { background-color: var(--card-week-bg); border-color: var(--card-week-border); }
+        .task-card.task-month { background-color: var(--card-month-bg); border-color: var(--card-month-border); }
+        
+        .task-card.done { background-color: var(--card-done) !important; border-color: var(--card-done-border) !important; }
+        .task-card.failed { background-color: var(--card-failed) !important; border-color: var(--card-failed-border) !important; }
+        .task-card.in-trash { background-color: var(--card-trash) !important; border-color: var(--border-color) !important; opacity: 0.85; }
+        
+        .task-number { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-body); color: var(--text-muted); font-size: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.25s; border: 1px solid var(--border-color); }
+        .task-card.done .task-number { background: #cfeadd; color: #0F6E56; border-color: #b2dfc8; }
+        .task-card.failed .task-number { background: #ffe6d5; color: #b25e23; border-color: #fdd1b5; }
+
+        .task-text { flex: 1; font-size: 15px; color: var(--text-main); text-align: right; word-break: break-word; }
+        .task-card.done .task-text { color: var(--text-done); text-decoration: line-through; opacity: 0.8; }
+        .task-card.failed .task-text { color: var(--text-failed); }
+        
+        .edit-input { flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--text-main); background: var(--bg-app); color: var(--text-main); font-size: 15px; outline: none; }
+
+        .task-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; color: #fff; margin-left: 8px; white-space: nowrap; }
+        .task-tag.day { background: #1D9E75; }
+        .task-tag.week { background: #185FA5; }
+        .task-tag.month { background: #534AB7; }
+        .task-tag.time-left { background: #ea4335; color: #fff; }
+        
+        .btn-icon { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-app); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s; flex-shrink: 0; position: relative; }
+        .btn-check:hover { background: #9FE1CB; border-color: #5DCAA5; }
+        .btn-fail:hover { background: #FFE0CC; border-color: #F5C29D; }
+        .edit-btn:hover { background: var(--border-color); border-color: #aaa; }
+        .del-btn { color: #999; }
+        .del-btn:hover { background: #FCEBEB; border-color: #F09595; }
+        .restore-btn { color: #1a73e8; }
+        .restore-btn:hover { background: #e8f0fe; border-color: #1a73e8; }
+
+        .action-buttons { display: flex; gap: 6px; transition: opacity 0.2s ease, transform 0.2s ease; }
+        
+        @media (min-width: 601px) {
+            .action-buttons { opacity: 0; transform: scale(0.95); }
+            .task-card:hover .action-buttons { opacity: 1; transform: scale(1); }
+            .btn-icon::after { content: attr(data-tooltip); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%) translateY(5px); background: #333; color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.2s ease; box-shadow: 0 4px 8px rgba(0,0,0,0.1); z-index: 10; }
+            .btn-icon::before { content: ""; position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%) translateY(5px); border-width: 5px; border-style: solid; border-color: #333 transparent transparent transparent; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 10; }
+            .btn-icon:hover::after, .btn-icon:hover::before { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        @media (max-width: 600px) { .action-buttons { opacity: 1; transform: scale(1); } }
+
+        .empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 14px; background: var(--bg-app); border-radius: 12px; border: 1px solid var(--border-color); box-shadow: 0 2px 4px var(--shadow); }
+
+        .toast-notification { position: fixed; top: 40px; left: 50%; transform: translateX(-50%) translateY(-20px); background-color: #E24B4A; color: white; padding: 12px 24px; border-radius: 30px; font-size: 15px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; }
+        .toast-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* بنية الـ Undo Toast تحت */
+        .undo-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #222; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; display: flex; align-items: center; gap: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 3000; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1), opacity 0.3s; opacity: 0; pointer-events: none; }
+        .undo-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+        .undo-btn { background: #5DCAA5; border: none; color: #111; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .undo-btn:hover { background: #3cb88f; }
+
+        .confirm-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: all 0.2s ease; backdrop-filter: blur(2px); }
+        .confirm-modal.show { opacity: 1; pointer-events: auto; }
+        .modal-box { background: var(--bg-app); padding: 20px; border-radius: 14px; width: 90%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.15); transform: scale(0.9); transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .confirm-modal.show .modal-box { transform: scale(1); }
+        .modal-title { font-size: 16px; font-weight: bold; margin-bottom: 12px; color: var(--text-main); }
+        .modal-btns { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+        .modal-btn { padding: 8px 20px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; font-weight: bold; }
+        .modal-btn.confirm { background: #d93025; color: #fff; }
+        .modal-btn.cancel { background: var(--border-color); color: var(--text-main); }
+
+        @keyframes slideIn { 
+            from { opacity: 0; transform: translateY(15px) scale(0.97); } 
+            to { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+        .task-card.leaving { opacity: 0; transform: translateX(-35px); height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: -10px; border: none; overflow: hidden; transition: all 0.25s ease-in; }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast-notification">⚠️ برجاء اختيار نوع المهمة أولاً!</div>
+
+<div id="undoToast" class="undo-toast" dir="rtl">
+    <span>🗑️ تم نقل المهمة إلى السلة.</span>
+    <button class="undo-btn" onclick="executeUndo()">تراجع ↩️</button>
+</div>
+
+<div id="confirmModal" class="confirm-modal">
+    <div class="modal-box">
+        <div class="modal-title" id="modalMessage">هل أنت متأكد؟</div>
+        <div class="modal-btns">
+            <button class="modal-btn confirm" id="modalConfirmBtn">تأكيد</button>
+            <button class="modal-btn cancel" onclick="closeConfirmModal()">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div class="app" dir="rtl">
+    <div class="top-nav">
+        <div class="tabs">
+            <button class="tab active" id="tab-all" onclick="switchTab('all', this)">📋 الكل <span class="tab-count" id="count-all">0</span></button>
+            <button class="tab" id="tab-day" onclick="switchTab('day', this)">☀️ اليومية <span class="tab-count" id="count-day">0</span></button>
+            <button class="tab" id="tab-week" onclick="switchTab('week', this)">📅 الأسبوعية <span class="tab-count" id="count-week">0</span></button>
+            <button class="tab" id="tab-month" onclick="switchTab('month', this)">🌙 الشهرية <span class="tab-count" id="count-month">0</span></button>
+            <button class="tab trash-tab" id="tab-trash" onclick="switchTab('trash', this)">🗑️ السلة <span class="tab-count" id="count-trash">0</span></button>
+        </div>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="تغيير المظهر">🌙</button>
+    </div>
+
+    <div class="sticky-header">
+        <div class="status-filters" id="statusFiltersRow">
+            <button class="filter-btn active" id="filter-all" onclick="setStatusFilter('all')">كل المهام</button>
+            <button class="filter-btn" id="filter-pending" onclick="setStatusFilter('pending')">⏳ المتبقية</button>
+            <button class="filter-btn" id="filter-done" onclick="setStatusFilter('done')">✔️ المكتملة</button>
+            <button class="filter-btn" id="filter-failed" onclick="setStatusFilter('failed')">❌ غير المكتملة</button>
+            
+            <button class="clear-all-btn" id="clearAllBtn" onclick="triggerClearAll()">🧹 مسح الكل</button>
+            <button class="empty-trash-btn" id="emptyTrashBtn" style="display: none;" onclick="triggerEmptyTrash()">🗑️ تفريغ السلة نهائياً</button>
+        </div>
+
+        <div class="add-box" id="addBoxContainer">
+            <div class="add-row">
+                <div class="input-wrapper">
+                    <input type="text" id="taskInput" placeholder="اكتب مهمتك هنا واضغط Enter..." onkeydown="if(event.key==='Enter') addTask()" oninput="toggleClearBtn()" autofocus />
+                    <button class="clear-input-btn" id="clearInputBtn" onclick="clearInput()">✖️</button>
+                </div>
+                <button class="add-btn" onclick="addTask()">➕ أضف</button>
+            </div>
+            <div class="type-row">
+                <span class="type-label">حدد النوع أولاً:</span>
+                <button class="type-btn day" id="type-day" onclick="selectType('day')">اليومية</button>
+                <button class="type-btn week" id="type-week" onclick="selectType('week')">الأسبوعية</button>
+                <button class="type-btn month" id="type-month" onclick="selectType('month')">الشهرية</button>
+            </div>
+        </div>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <div class="section-header">
+        <div id="sectionTitle" class="section-title">📋 الكل</div>
+        <div class="mini-stats" id="miniStatsContainer">
+            <div class="mini-stat" style="color:#1D9E75">مكتملة: <span id="doneCount">0</span></div>
+            <div class="mini-stat" style="color:#B25E23">غير مكتملة: <span id="failCount">0</span></div>
+            <div class="mini-stat" style="color:#BA7517">متبقية: <span id="pendingCount">0</span></div>
+        </div>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem('todoData')) || { day: [], week: [], month: [] };
+let trash = JSON.parse(localStorage.getItem('todoTrash')) || [];
+let idCounter = parseInt(localStorage.getItem('idCounter')) || 1;
+
+let currentTab = 'all'; 
+let currentStatusFilter = 'all'; 
+let selectedType = null; 
+let pendingDeleteAction = null;
+let undoTimeout = null;
+let lastDeletedTaskId = null;
+
+const tabNames = { all: '📋 الكل', day: '☀️ المهام اليومية', week: '📅 المهام الأسبوعية', month: '🌙 المهام الشهرية', trash: '🗑️ سلة المهملات (تلقائياً تحذف بعد 24س)' };
+const typeTranslations = { day: 'يومية', week: 'أسبوعية', month: 'شهرية' };
+
+// إعداد الثيم الأولي بناءً على التخزين أو تفضيلات النظام
+(function initTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    const html = document.documentElement;
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        html.classList.add('dark-theme');
+        document.getElementById('themeToggleBtn').textContent = '☀️';
+    } else {
+        html.classList.remove('dark-theme');
+        document.getElementById('themeToggleBtn').textContent = '🌙';
+    }
+})();
+
+function toggleTheme() {
+    const html = document.documentElement;
+    const btn = document.getElementById('themeToggleBtn');
+    if (html.classList.contains('dark-theme')) {
+        html.classList.remove('dark-theme');
+        btn.textContent = '🌙';
+        localStorage.setItem('theme', 'light');
+    } else {
+        html.classList.add('dark-theme');
+        btn.textContent = '☀️';
+        localStorage.setItem('theme', 'dark');
+    }
+}
+
+window.addEventListener('scroll', () => {
+    if (window.scrollY > 20) {
+        document.body.classList.add('scrolled');
+    } else {
+        document.body.classList.remove('scrolled');
+    }
+});
+
+function toggleClearBtn() {
+    const input = document.getElementById('taskInput');
+    const clearBtn = document.getElementById('clearInputBtn');
+    clearBtn.style.display = input.value.trim() ? 'block' : 'none';
+}
+
+function clearInput() {
+    const input = document.getElementById('taskInput');
+    input.value = '';
+    toggleClearBtn();
+    input.focus();
+}
+
+function checkTrashExpiry() {
+    const now = new Date().getTime();
+    const oneDayInMs = 24 * 60 * 60 * 1000;
+    const initialCount = trash.length;
+    trash = trash.filter(t => (now - t.deletedAt) < oneDayInMs);
+    if (trash.length !== initialCount) saveData();
+}
+
+function saveData() {
+    localStorage.setItem('todoData', JSON.stringify(data));
+    localStorage.setItem('todoTrash', JSON.stringify(trash));
+    localStorage.setItem('idCounter', idCounter.toString());
+}
+
+function showToast(message = '') {
+    const toast = document.getElementById('toast');
+    if(message) toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => { toast.classList.remove('show'); }, 2500);
+}
+
+// إظهار وإخفاء التراجع السريع
+function showUndoToast(taskId) {
+    lastDeletedTaskId = taskId;
+    const undoToast = document.getElementById('undoToast');
+    undoToast.classList.add('show');
+    
+    clearTimeout(undoTimeout);
+    undoTimeout = setTimeout(() => {
+        undoToast.classList.remove('show');
+        lastDeletedTaskId = null;
+    }, 4000); // 4 ثوانٍ ويختفي زر التراجع
+}
+
+function executeUndo() {
+    if (lastDeletedTaskId) {
+        restoreTask(lastDeletedTaskId, true);
+        document.getElementById('undoToast').classList.remove('show');
+        lastDeletedTaskId = null;
+    }
+}
+
+function openConfirmModal(msg, action) {
+    document.getElementById('modalMessage').textContent = msg;
+    document.getElementById('confirmModal').classList.add('show');
+    pendingDeleteAction = action;
+}
+
+function closeConfirmModal() {
+    document.getElementById('confirmModal').classList.remove('show');
+    pendingDeleteAction = null;
+}
+
+document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+    if (pendingDeleteAction) pendingDeleteAction();
+    closeConfirmModal();
+});
+
+function switchTab(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    if(el) el.classList.add('active');
+    else document.getElementById('tab-' + tab).classList.add('active');
+    
+    document.getElementById('sectionTitle').textContent = tabNames[tab];
+    
+    if (tab === 'trash') {
+        document.getElementById('addBoxContainer').style.display = 'none';
+        document.getElementById('progressContainer').style.display = 'none';
+        document.getElementById('miniStatsContainer').style.display = 'none';
+        document.querySelectorAll('.filter-btn').forEach(b => b.style.display = 'none');
+        document.getElementById('clearAllBtn').style.display = 'none';
+        document.getElementById('emptyTrashBtn').style.display = 'block';
+    } else {
+        document.getElementById('addBoxContainer').style.display = 'flex';
+        document.getElementById('miniStatsContainer').style.display = 'flex';
+        document.querySelectorAll('.filter-btn').forEach(b => b.style.display = 'block');
+        document.getElementById('clearAllBtn').style.display = 'block';
+        document.getElementById('emptyTrashBtn').style.display = 'none';
+    }
+    render();
+    if (tab !== 'trash') document.getElementById('taskInput').focus();
+}
+
+function setStatusFilter(filter) {
+    currentStatusFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('filter-' + filter).classList.add('active');
+    render();
+}
+
+function selectType(type) {
+    selectedType = type;
+    ['day','week','month'].forEach(t => document.getElementById('type-' + t).classList.remove('sel'));
+    document.getElementById('type-' + type).classList.add('sel');
+    document.getElementById('taskInput').focus();
+}
+
+function addTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    if (!selectedType) {
+        showToast('⚠️ برجاء اختيار نوع المهمة أولاً!');
+        return;
+    }
+
+    // منع التكرار: فحص إذا كانت المهمة مكررة في نفس التبويب المحدد
+    const isDuplicate = data[selectedType].some(t => t.text.toLowerCase() === text.toLowerCase());
+    if (isDuplicate) {
+        showToast(`⚠️ هذه المهمة موجودة بالفعل في قسم المهام ال${typeTranslations[selectedType]}!`);
+        return;
+    }
+    
+    data[selectedType].push({ id: idCounter++, text, state: 'pending', type: selectedType, isEditing: false });
+    input.value = '';
+    
+    saveData();
+    switchTab('all', null);
+    
+    selectedType = null;
+    ['day','week','month'].forEach(t => document.getElementById('type-' + t).classList.remove('sel'));
+    toggleClearBtn();
+    input.focus();
+}
+
+function setState(id, newState) {
+    const card = document.getElementById(`card-${id}`);
+    if (card) {
+        card.style.transform = "scale(0.95)";
+        setTimeout(() => {
+            for (const key of ['day','week','month']) {
+                const t = data[key].find(t => t.id === id);
+                if (t) { t.state = t.state === newState ? 'pending' : newState; break; }
+            }
+            saveData();
+            render();
+        }, 150);
+    }
+}
+
+function toggleEdit(id) {
+    for (const key of ['day','week','month']) {
+        const t = data[key].find(t => t.id === id);
+        if (t) { t.isEditing = !t.isEditing; break; }
+    }
+    render();
+    
+    const editInput = document.getElementById(`edit-input-${id}`);
+    if(editInput) {
+        editInput.focus();
+        let val = editInput.value;
+        editInput.value = '';
+        editInput.value = val;
+    }
+}
+
+function saveEdit(id, inputEl) {
+    const newText = inputEl.value.trim();
+    if (!newText) return;
+    for (const key of ['day','week','month']) {
+        const t = data[key].find(t => t.id === id);
+        if (t) { t.text = newText; t.isEditing = false; break; }
+    }
+    saveData();
+    render();
+    document.getElementById('taskInput').focus();
+}
+
+function deleteTask(id) {
+    openConfirmModal("هل أنت متأكد من نقل هذه المهمة إلى سلة المهملات؟", () => {
+        const card = document.getElementById(`card-${id}`);
+        if(card) {
+            card.classList.add('leaving');
+            setTimeout(() => {
+                for (const key of ['day','week','month']) {
+                    const idx = data[key].findIndex(t => t.id === id);
+                    if (idx !== -1) {
+                        const task = data[key].splice(idx, 1)[0];
+                        task.deletedAt = new Date().getTime();
+                        task.originalIndex = idx; 
+                        trash.push(task);
+                        break;
+                    }
+                }
+                saveData();
+                render();
+                document.getElementById('taskInput').focus();
+                // تشغيل توست الـ Undo
+                showUndoToast(id);
+            }, 250);
+        }
+    });
+}
+
+function restoreTask(id, silent = false) {
+    const idx = trash.findIndex(t => t.id === id);
+    if (idx !== -1) {
+        const task = trash.splice(idx, 1)[0];
+        const targetType = task.type;
+        const originalIdx = task.originalIndex;
+        
+        delete task.deletedAt;
+        delete task.originalIndex;
+        
+        data[targetType].splice(originalIdx, 0, task);
+        
+        saveData();
+        render();
+    }
+}
+
+function forceDeleteTask(id) {
+    openConfirmModal("سيتم حذف هذه المهمة نهائياً ولا يمكن استرجاعها. موافق؟", () => {
+        const idx = trash.findIndex(t => t.id === id);
+        if (idx !== -1) {
+            trash.splice(idx, 1);
+            saveData();
+            render();
+        }
+    });
+}
+
+function triggerClearAll() {
+    openConfirmModal("هل أنت متأكد من مسح كل المهام المعروضة حالياً؟ (ستنقل للسلة)", () => {
+        if (currentTab === 'all') {
+            ['day', 'week', 'month'].forEach(key => moveAllToTrash(key));
+        } else {
+            moveAllToTrash(currentTab);
+        }
+        saveData();
+        render();
+        document.getElementById('taskInput').focus();
+    });
+}
+
+function moveAllToTrash(key) {
+    while(data[key].length > 0) {
+        let task = data[key].shift();
+        task.deletedAt = new Date().getTime();
+        task.originalIndex = data[key].length; 
+        trash.push(task);
+    }
+}
+
+function triggerEmptyTrash() {
+    if (trash.length === 0) return;
+    openConfirmModal("سيتم حذف جميع محتويات السلة نهائياً وفوراً. هل أنت متأكد؟", () => {
+        trash = [];
+        saveData();
+        render();
+    });
+}
+
+function updateTabBadges() {
+    document.getElementById('count-all').textContent = data.day.length + data.week.length + data.month.length;
+    document.getElementById('count-day').textContent = data.day.length;
+    document.getElementById('count-week').textContent = data.week.length;
+    document.getElementById('count-month').textContent = data.month.length;
+    document.getElementById('count-trash').textContent = trash.length;
+}
+
+function sortTasks(tasksList) {
+    return [...tasksList].sort((a, b) => {
+        if (a.state === 'pending' && b.state !== 'pending') return -1;
+        if (a.state !== 'pending' && b.state === 'pending') return 1;
+        return 0;
+    });
+}
+
+function render() {
+    checkTrashExpiry();
+    updateTabBadges();
+
+    const list = document.getElementById('taskList');
+
+    if (currentTab === 'trash') {
+        if (trash.length === 0) {
+            list.innerHTML = '<div class="empty">🗑️ سلة المهملات فارغة حالياً!</div>';
+            return;
+        }
+        
+        list.innerHTML = trash.map((t, index) => {
+            const msLeft = (24 * 60 * 60 * 1000) - (new Date().getTime() - t.deletedAt);
+            const hoursLeft = Math.max(0, Math.ceil(msLeft / (1000 * 60 * 60)));
+            return `
+                <div class="task-card in-trash" id="card-${t.id}">
+                    <div class="task-number">${index + 1}</div>
+                    <span class="task-text" style="color: var(--text-muted);">${t.text}</span>
+                    <span class="task-tag time-left">متبقي ${hoursLeft} ساعة</span>
+                    <span class="task-tag ${t.type}">${typeTranslations[t.type]}</span>
+                    <div class="action-buttons" style="opacity:1;">
+                        <button class="btn-icon restore-btn" onclick="restoreTask(${t.id})" data-tooltip="استرجاع">↩️</button>
+                        <button class="btn-icon del-btn" onclick="forceDeleteTask(${t.id})" data-tooltip="حذف نهائي">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        return;
+    }
+
+    let tasks = [];
+    if (currentTab === 'all') {
+        tasks = [...data.day, ...data.week, ...data.month];
+    } else {
+        tasks = data[currentTab];
+    }
+
+    const done = tasks.filter(t => t.state === 'done').length;
+    const failed = tasks.filter(t => t.state === 'failed').length;
+    
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('failCount').textContent = failed;
+    document.getElementById('pendingCount').textContent = tasks.length - done - failed;
+
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    if (tasks.length > 0) {
+        progressContainer.style.display = 'block';
+        const percentage = Math.round((done / tasks.length) * 100);
+        progressBar.style.width = percentage + '%';
+    } else {
+        progressContainer.style.display = 'none';
+    }
+
+    if (currentStatusFilter === 'pending') {
+        tasks = tasks.filter(t => t.state === 'pending');
+    } else if (currentStatusFilter === 'done') {
+        tasks = tasks.filter(t => t.state === 'done');
+    } else if (currentStatusFilter === 'failed') {
+        tasks = tasks.filter(t => t.state === 'failed');
+    }
+
+    tasks = sortTasks(tasks);
+
+    if (tasks.length === 0) {
+        list.innerHTML = '<div class="empty">🎈 لا توجد مهام مطابقة في هذا القسم!</div>';
+        return;
+    }
+
+    list.innerHTML = tasks.map((t, index) => {
+        if (t.isEditing) {
+            return `
+                <div class="task-card" id="card-${t.id}">
+                    <div class="task-number">${index + 1}</div>
+                    <input type="text" class="edit-input" id="edit-input-${t.id}" value="${t.text}" onkeydown="if(event.key==='Enter') saveEdit(${t.id}, document.getElementById('edit-input-${t.id}'))">
+                    <button class="btn-icon btn-check" onclick="saveEdit(${t.id}, document.getElementById('edit-input-${t.id}'))" data-tooltip="حفظ">💾</button>
+                    <button class="btn-icon del-btn" onclick="toggleEdit(${t.id})" data-tooltip="إلغاء">❌</button>
+                </div>
+            `;
+        } else {
+            return `
+                <div class="task-card task-${t.type} ${t.state === 'done' ? 'done' : t.state === 'failed' ? 'failed' : ''}" id="card-${t.id}">
+                    <div class="task-number">${index + 1}</div>
+                    
+                    <span class="task-text">${t.text}</span>
+                    ${currentTab === 'all' ? `<span class="task-tag ${t.type}">${typeTranslations[t.type]}</span>` : ''}
+                    
+                    <button class="btn-icon btn-check" onclick="setState(${t.id},'done')" data-tooltip="مكتملة">✔️</button>
+                    <button class="btn-icon btn-fail" onclick="setState(${t.id},'failed')" data-tooltip="غير مكتملة">❌</button>
+                    
+                    <div class="action-buttons">
+                        <button class="btn-icon edit-btn" onclick="toggleEdit(${t.id})" data-tooltip="تعديل">✏️</button>
+                        <button class="btn-icon del-btn" onclick="deleteTask(${t.id})" data-tooltip="حذف">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }
+    }).join('');
+}
+
+render();
+document.getElementById('taskInput').focus();
+</script>
+</body>
+</html>
